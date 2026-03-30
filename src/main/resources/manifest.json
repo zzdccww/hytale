@@ -2,7 +2,9 @@
   "Group": "com.example",
   "Name": "EssentialsX",
   "Version": "1.21.11",
-  "ServerVersion": "*",
+  "Description": "EssentialsX server plugin",
   "Main": "com.example.essentialsx.EssentialsX",
-  "Description": "EssentialsX server plugin"
+  "ServerVersion": "*",
+  "Dependencies": {},
+  "OptionalDependencies": {}
 }
