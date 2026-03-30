@@ -57,8 +57,7 @@
                     <obfuscate>true</obfuscate>
                     <options>
                         <option>-keep class com.example.essentialsx.EssentialsX { *; }</option>
-                        
-                        <option>-keep class * extends com.hypixel.hytale.server.plugin.JavaPlugin { *; }</option>
+                        <option>-ignorewarnings</option>
                         
                         <option>-keepattributes *Annotation*</option>
                         <option>-keepattributes Signature</option>
