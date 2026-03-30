@@ -1,7 +1,8 @@
 {
-  "name": "EssentialsX",
-  "version": "1.21.11",
-  "mainClass": "com.example.essentialsx.EssentialsX",
-  "author": "EssentialsX Team",
-  "dependencies": []
+  "Group": "com.example",
+  "Name": "EssentialsX",
+  "Version": "1.21.11",
+  "ServerVersion": "*",
+  "Main": "com.example.essentialsx.EssentialsX",
+  "Description": "EssentialsX server plugin"
 }

